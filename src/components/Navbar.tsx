@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ShoppingBag, Sparkles } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 
 interface NavbarProps {
   bagCount?: number;
@@ -12,17 +12,20 @@ export function Navbar({ bagCount = 0, onOpenBag }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E0D8] bg-[#FAF8F5]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center gap-3 group">
-          <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-[#171614] bg-[#171614] text-[#FAF8F5] transition-colors group-hover:bg-[#8C5828] group-hover:border-[#8C5828]">
-            <Sparkles className="h-4 w-4" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/artvault-logo.png?v=2"
+            alt="Logo de ArtVault"
+            className="h-25 w-auto object-contain"
+          />
           <div>
             <span className="font-display text-2xl font-semibold tracking-tight text-[#171614]">
-              ArtVault
+             
             </span>
             <span className="ml-2 hidden text-[11px] uppercase tracking-[0.2em] text-[#6E6A63] sm:inline">
-              Fine Art Gallery
+                Fine Art Gallery
             </span>
           </div>
         </Link>

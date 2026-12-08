@@ -397,11 +397,19 @@ export function GalleryStorefront({
 
       <footer className="border-t border-[#E5E0D8] bg-[#F5F1EA] py-8">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 text-xs text-[#6E6A63] sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <p>
+          
+          <img
+            src="/artvault-logo.png?v=2"
+            alt="Logo de ArtVault"
+            className="h-25 w-auto object-contain"
+          /><p>
+            
             <strong className="font-semibold text-[#171614]">ArtVault</strong> ·
             Galería de pinturas originales · Next.js App Router, MongoDB Atlas &
             Supabase
+            
           </p>
+          <p>By <strong>Miguel Lucero</strong></p>
           <div className="flex items-center gap-4">
             <Link href="/admin" className="underline hover:text-[#171614]">
               Panel Administrativo
@@ -510,7 +518,7 @@ export function GalleryStorefront({
                   className="mt-6 space-y-3 rounded-xl border border-[#DFD8CA] bg-white p-4"
                 >
                   <p className="text-xs font-semibold uppercase tracking-wider text-[#8C5828]">
-                    Datos del coleccionista (Supabase)
+                    Datos del coleccionista 
                   </p>
                   <div>
                     <label
