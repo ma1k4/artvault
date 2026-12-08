@@ -22,6 +22,11 @@ export const metadata: Metadata = {
   title: "ArtVault — Galería y Tienda de Pinturas Originales",
   description:
     "Curaduría de obras originales sobre lino, papel algodón y técnica mixta. Plataforma full-stack con Next.js, MongoDB Atlas y Supabase.",
+  icons: {
+    icon: "/artvault-logo.png?v=2",
+    shortcut: "/artvault-logo.png?v=2",
+    apple: "/artvault-logo.png?v=2",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

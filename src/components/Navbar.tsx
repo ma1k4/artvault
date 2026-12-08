@@ -12,17 +12,17 @@ export function Navbar({ bagCount = 0, onOpenBag }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E0D8] bg-[#FAF8F5]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-3 group">
+      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:h-24 sm:px-6 lg:px-8">
+        <Link href="/" className="flex items-center gap-3.5 group">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/artvault-logo.png?v=2"
             alt="Logo de ArtVault"
-            className="h-25 w-auto object-contain"
+            className="h-30 w-auto object-contain drop-shadow-sm transition-transform duration-200 group-hover:scale-105 sm:h-27"
           />
           <div>
             <span className="font-display text-2xl font-semibold tracking-tight text-[#171614]">
-             
+              
             </span>
             <span className="ml-2 hidden text-[11px] uppercase tracking-[0.2em] text-[#6E6A63] sm:inline">
                 Fine Art Gallery
