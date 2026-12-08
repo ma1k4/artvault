@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { Artwork } from "@/types/artwork";
+import { formatMXN } from "@/lib/currency";
 import type { Client, Order, OrderStatus } from "@/types/commerce";
 
 const ORDER_STATUS_META: Record<
@@ -85,6 +86,8 @@ export function AdminCommerceManager({
   const [orderNotes, setOrderNotes] = useState("");
   const [savingOrder, setSavingOrder] = useState(false);
   const [orderModalError, setOrderModalError] = useState<string | null>(null);
+  const [busyOrderId, setBusyOrderId] = useState<string | null>(null);
+  const [busyClientId, setBusyClientId] = useState<string | null>(null);
 
   const fetchAllCommerceData = useCallback(async () => {
     const clientParams = new URLSearchParams();
@@ -257,6 +260,7 @@ export function AdminCommerceManager({
     }
 
     setFeedback(null);
+    setBusyClientId(client.id);
     try {
       const res = await fetch(`/api/clients/${client.id}`, {
         method: "DELETE",
@@ -277,6 +281,8 @@ export function AdminCommerceManager({
         text:
           err instanceof Error ? err.message : "Error al eliminar el cliente.",
       });
+    } finally {
+      setBusyClientId(null);
     }
   };
 
@@ -375,6 +381,7 @@ export function AdminCommerceManager({
     newStatus: OrderStatus
   ) => {
     setFeedback(null);
+    setBusyOrderId(orderId);
     try {
       const res = await fetch(`/api/orders/${orderId}`, {
         method: "PATCH",
@@ -402,6 +409,8 @@ export function AdminCommerceManager({
         text:
           err instanceof Error ? err.message : "Error al actualizar estado.",
       });
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
@@ -415,6 +424,7 @@ export function AdminCommerceManager({
     }
 
     setFeedback(null);
+    setBusyOrderId(order.id);
     try {
       const res = await fetch(`/api/orders/${order.id}`, {
         method: "DELETE",
@@ -438,6 +448,8 @@ export function AdminCommerceManager({
         text:
           err instanceof Error ? err.message : "Error al eliminar el pedido.",
       });
+    } finally {
+      setBusyOrderId(null);
     }
   };
 
@@ -551,7 +563,7 @@ export function AdminCommerceManager({
             </select>
           </div>
         ) : (
-          <div className="relative min-w-[240px]">
+          <div className="relative w-full sm:w-auto sm:min-w-[240px]">
             <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#78716C]" />
             <input
               id="search-clients"
@@ -590,7 +602,7 @@ export function AdminCommerceManager({
               No hay pedidos registrados con los filtros actuales.
             </div>
           ) : (
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[600px] text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5E0D8] text-[#78716C]">
                   <th className="pb-3 font-medium">Obra (Snapshot)</th>
@@ -625,11 +637,12 @@ export function AdminCommerceManager({
                       </p>
                     </td>
                     <td className="py-3 pr-4 font-mono font-semibold text-[#171614]">
-                      ${Number(order.total_amount).toLocaleString("en-US")} USD
+                      {formatMXN(Number(order.total_amount))}
                     </td>
                     <td className="py-3 pr-4">
                       <select
                         value={order.status}
+                        disabled={busyOrderId === order.id}
                         onChange={(e) =>
                           void handleQuickStatusChange(
                             order.id,
@@ -637,7 +650,7 @@ export function AdminCommerceManager({
                           )
                         }
                         aria-label={`Estado del pedido ${order.artwork_title_snapshot}`}
-                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium focus:outline-none ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-medium focus:outline-none disabled:opacity-50 ${
                           ORDER_STATUS_META[order.status].badgeClass
                         }`}
                       >
@@ -659,8 +672,9 @@ export function AdminCommerceManager({
                         </button>
                         <button
                           type="button"
+                          disabled={busyOrderId === order.id}
                           onClick={() => void handleDeleteOrder(order)}
-                          className="rounded-full border border-[#E5E0D8] p-1.5 text-[#57534E] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                          className="rounded-full border border-[#E5E0D8] p-1.5 text-[#57534E] hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-40"
                           aria-label="Eliminar pedido"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -678,7 +692,7 @@ export function AdminCommerceManager({
             botón <strong>Nuevo cliente</strong>.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[600px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#E5E0D8] text-[#78716C]">
                 <th className="pb-3 font-medium">Nombre Completo</th>
@@ -719,8 +733,9 @@ export function AdminCommerceManager({
                       </button>
                       <button
                         type="button"
+                        disabled={busyClientId === client.id}
                         onClick={() => void handleDeleteClient(client)}
-                        className="rounded-full border border-[#E5E0D8] p-1.5 text-[#57534E] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                        className="rounded-full border border-[#E5E0D8] p-1.5 text-[#57534E] hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-40"
                         aria-label={`Eliminar ${client.full_name}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -926,14 +941,14 @@ export function AdminCommerceManager({
                   </option>
                   {artworks.map((art) => (
                     <option key={art.id} value={art.id}>
-                      {art.title} — {art.artist} ($
-                      {art.price.toLocaleString("en-US")})
+                      {art.title} — {art.artist} (
+                      {formatMXN(art.price)})
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="order-title-snapshot"
@@ -956,7 +971,7 @@ export function AdminCommerceManager({
                     htmlFor="order-total-amount"
                     className="block text-xs font-medium text-[#44403C]"
                   >
-                    Monto total USD *
+                    Monto total MXN *
                   </label>
                   <input
                     id="order-total-amount"
@@ -965,6 +980,7 @@ export function AdminCommerceManager({
                     min="0"
                     step="0.01"
                     required
+                    placeholder="ej. 15000.00"
                     value={orderTotalAmount}
                     onChange={(e) => setOrderTotalAmount(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-[#DED8CD] bg-white px-3 py-2 text-sm font-mono focus:border-[#8C5828] focus:outline-none"

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import { validateCreateClient } from "@/lib/validation";
 import {
   createClientRecord,
@@ -49,6 +50,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   if (!isSupabaseAdminConfigured()) {
     return NextResponse.json(
       {

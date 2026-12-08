@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import { isValidMongoId, validateCreateNote } from "@/lib/validation";
 import {
   createArtworkNoteInMongo,
@@ -77,6 +78,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   if (!isMongoConfigured()) {
     return NextResponse.json(
       {

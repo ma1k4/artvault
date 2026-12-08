@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import { isValidMongoId, validateUpdateNote } from "@/lib/validation";
 import {
   deleteArtworkNoteInMongo,
@@ -53,6 +54,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   const { id } = await context.params;
 
   if (!isValidMongoId(id)) {
@@ -106,6 +110,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   const { id } = await context.params;
 
   if (!isValidMongoId(id)) {

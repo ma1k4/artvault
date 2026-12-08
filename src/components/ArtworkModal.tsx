@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Award, Check, MapPin, MessageSquarePlus, Plus, X } from "lucide-react";
+import { ArtworkLightbox } from "@/components/ArtworkLightbox";
 import { ArtworkVisual } from "@/components/ArtworkVisual";
+import { formatMXN } from "@/lib/currency";
 import type { Artwork, ArtworkNote, NoteType } from "@/types/artwork";
 
 interface ArtworkModalProps {
@@ -31,6 +33,7 @@ export function ArtworkModal({
   const [content, setContent] = useState("");
   const [submittingNote, setSubmittingNote] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
 
   const isMongoArtwork = Boolean(artwork && /^[a-f0-9]{24}$/i.test(artwork.id));
 
@@ -122,10 +125,17 @@ export function ArtworkModal({
         </button>
 
         <div className="flex flex-col justify-between bg-[#EFECE6] p-6 sm:p-8 md:col-span-5">
-          <ArtworkVisual
-            artwork={artwork}
-            className="aspect-[4/3] w-full rounded-sm"
-          />
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(true)}
+            className="group block w-full cursor-zoom-in text-left focus:outline-none"
+            aria-label={`Ampliar imagen completa de ${artwork.title}`}
+          >
+            <ArtworkVisual
+              artwork={artwork}
+              className="aspect-[4/3] w-full rounded-sm"
+            />
+          </button>
 
           <div className="mt-6 space-y-3">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#57534E]">
@@ -252,7 +262,7 @@ export function ArtworkModal({
               {artwork.description}
             </p>
 
-            <dl className="mt-6 grid grid-cols-2 gap-3 rounded-xl border border-[#E5E0D8] bg-white p-4 text-xs">
+            <dl className="mt-6 grid grid-cols-1 gap-3 rounded-xl border border-[#E5E0D8] bg-white p-4 text-xs sm:grid-cols-2">
               <div>
                 <dt className="uppercase tracking-wider text-[#78716C]">
                   Técnica
@@ -353,13 +363,20 @@ export function ArtworkModal({
             )}
           </div>
 
-          <div className="mt-8 flex items-center justify-between border-t border-[#E5E0D8] pt-5">
+          {!canReserve && (
+            <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              Esta obra ya se encuentra apartada o vendida y no puede añadirse a
+              una nueva selección.
+            </div>
+          )}
+
+          <div className="mt-8 flex flex-col gap-4 border-t border-[#E5E0D8] pt-5 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <span className="text-xs uppercase tracking-wider text-[#78716C]">
                 Precio de adquisición
               </span>
               <p className="font-mono text-2xl font-semibold text-[#171614]">
-                ${artwork.price.toLocaleString("en-US")} USD
+                {formatMXN(artwork.price)}
               </p>
             </div>
 
@@ -390,6 +407,11 @@ export function ArtworkModal({
           </div>
         </div>
       </div>
+
+      <ArtworkLightbox
+        artwork={lightboxOpen ? artwork : null}
+        onClose={() => setLightboxOpen(false)}
+      />
     </div>
   );
 }

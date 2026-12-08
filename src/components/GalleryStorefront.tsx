@@ -7,14 +7,15 @@ import {
   CheckCircle2,
   Database,
   Search,
-  ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
 import { ArtworkCard } from "@/components/ArtworkCard";
+import { ArtworkLightbox } from "@/components/ArtworkLightbox";
 import { ArtworkModal } from "@/components/ArtworkModal";
-import { ArtworkVisual } from "@/components/ArtworkVisual";
+import { FeaturedCarousel } from "@/components/FeaturedCarousel";
 import { Navbar } from "@/components/Navbar";
+import { formatMXN } from "@/lib/currency";
 import type { Artwork } from "@/types/artwork";
 
 interface GalleryStorefrontProps {
@@ -34,6 +35,7 @@ export function GalleryStorefront({
   const [selectedTechnique, setSelectedTechnique] = useState<string>("Todas");
   const [onlyAvailable, setOnlyAvailable] = useState(false);
   const [selectedArtwork, setSelectedArtwork] = useState<Artwork | null>(null);
+  const [lightboxArtwork, setLightboxArtwork] = useState<Artwork | null>(null);
   const [bagIds, setBagIds] = useState<string[]>([]);
   const [bagOpen, setBagOpen] = useState(false);
   const [reservationSent, setReservationSent] = useState<string | null>(null);
@@ -109,11 +111,6 @@ export function GalleryStorefront({
     return ["Todas", ...unique];
   }, [artworks]);
 
-  const featuredArtwork = useMemo(
-    () => artworks.find((item) => item.featured) ?? artworks[0],
-    [artworks]
-  );
-
   const filteredArtworks = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return artworks.filter((item) => {
@@ -146,11 +143,15 @@ export function GalleryStorefront({
   const toggleBagItem = (artwork: Artwork) => {
     setReservationSent(null);
     setCheckoutError(null);
-    setBagIds((prev) =>
-      prev.includes(artwork.id)
-        ? prev.filter((id) => id !== artwork.id)
-        : [...prev, artwork.id]
-    );
+    setBagIds((prev) => {
+      if (prev.includes(artwork.id)) {
+        return prev.filter((id) => id !== artwork.id);
+      }
+      if (!artwork.available) {
+        return prev;
+      }
+      return [...prev, artwork.id];
+    });
   };
 
   const handleConfirmPurchase = async (event: React.FormEvent) => {
@@ -263,7 +264,7 @@ export function GalleryStorefront({
                 <span>
                   Catálogo:{" "}
                   {catalogSource === "mongodb"
-                    ? "Sincronizado en vivo con MongoDB Atlas"
+                    ? "Actualizado en vivo"
                     : "Colección curatorial base (Demo)"}
                 </span>
               </div>
@@ -275,8 +276,7 @@ export function GalleryStorefront({
               <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#57534E] sm:text-lg">
                 ArtVault conecta talleres independientes con coleccionistas
                 privados. Cada obra es una pieza única verificada con
-                certificado de procedencia, notas curatoriales en MongoDB Atlas
-                y almacenamiento de imágenes en Supabase Storage.
+                certificado de procedencia.
               </p>
 
               <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -287,46 +287,16 @@ export function GalleryStorefront({
                   <span>Explorar colección</span>
                   <ArrowRight className="h-4 w-4" />
                 </a>
-                <Link
-                  href="/admin"
-                  className="inline-flex items-center gap-2 rounded-full border border-[#D2C9BA] bg-white px-5 py-3 text-sm font-medium text-[#171614] transition-colors hover:border-[#171614]"
-                >
-                  <ShieldCheck className="h-4 w-4 text-[#8C5828]" />
-                  <span>Gestionar obras y conexiones</span>
-                </Link>
               </div>
             </div>
 
-            {featuredArtwork && (
+            {artworks.length > 0 && (
               <div className="lg:col-span-5">
-                <div className="rounded-2xl border border-[#DFD8CA] bg-white p-4 shadow-xl">
-                  <ArtworkVisual
-                    artwork={featuredArtwork}
-                    className="aspect-[4/3] w-full rounded-sm"
-                  />
-                  <div className="mt-4 flex items-end justify-between px-1 pb-1">
-                    <div>
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-[#8C5828]">
-                        Obra destacada ·{" "}
-                        {featuredArtwork.catalogCode ||
-                          `AV-${featuredArtwork.id.slice(-6).toUpperCase()}`}
-                      </span>
-                      <h2 className="font-display text-2xl font-semibold text-[#171614]">
-                        {featuredArtwork.title}
-                      </h2>
-                      <p className="text-xs text-[#57534E]">
-                        {featuredArtwork.artist} · {featuredArtwork.dimensions}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedArtwork(featuredArtwork)}
-                      className="rounded-full border border-[#E5E0D8] px-3.5 py-1.5 text-xs font-medium text-[#171614] transition-colors hover:border-[#8C5828] hover:text-[#8C5828]"
-                    >
-                      Ver ficha
-                    </button>
-                  </div>
-                </div>
+                <FeaturedCarousel
+                  artworks={artworks}
+                  onOpenLightbox={setLightboxArtwork}
+                  onSelectArtwork={setSelectedArtwork}
+                />
               </div>
             )}
           </div>
@@ -347,15 +317,15 @@ export function GalleryStorefront({
               </h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative">
+            <div className="flex w-full flex-wrap items-center gap-3 md:w-auto">
+              <div className="relative w-full sm:w-auto">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Buscar obra, artista o etiqueta..."
-                  className="h-10 w-64 rounded-full border border-[#DED8CD] bg-white pr-4 pl-9 text-sm text-[#171614] placeholder:text-[#A8A29E] focus:border-[#8C5828] focus:outline-none"
+                  className="h-10 w-full rounded-full border border-[#DED8CD] bg-white pr-4 pl-9 text-sm text-[#171614] placeholder:text-[#A8A29E] focus:border-[#8C5828] focus:outline-none sm:w-64"
                 />
               </div>
 
@@ -417,6 +387,7 @@ export function GalleryStorefront({
                   inBag={bagIds.includes(artwork.id)}
                   onSelect={setSelectedArtwork}
                   onToggleBag={toggleBagItem}
+                  onOpenLightbox={setLightboxArtwork}
                 />
               ))}
             </div>
@@ -453,6 +424,12 @@ export function GalleryStorefront({
         inBag={selectedArtwork ? bagIds.includes(selectedArtwork.id) : false}
         onClose={() => setSelectedArtwork(null)}
         onToggleBag={toggleBagItem}
+      />
+
+      <ArtworkLightbox
+        key={lightboxArtwork?.id ?? "lightbox-closed"}
+        artwork={lightboxArtwork}
+        onClose={() => setLightboxArtwork(null)}
       />
 
       {bagOpen && (
@@ -497,7 +474,7 @@ export function GalleryStorefront({
                           {item.title}
                         </p>
                         <p className="text-xs text-[#6E6A63]">
-                          {item.artist} · ${item.price.toLocaleString("en-US")}
+                          {item.artist} · {formatMXN(item.price)}
                         </p>
                       </div>
                       <button
@@ -628,7 +605,7 @@ export function GalleryStorefront({
               <div className="flex items-center justify-between text-sm">
                 <span className="text-[#6E6A63]">Subtotal estimado</span>
                 <span className="font-mono text-lg font-semibold text-[#171614]">
-                  ${bagTotal.toLocaleString("en-US")} USD
+                  {formatMXN(bagTotal)}
                 </span>
               </div>
               <button

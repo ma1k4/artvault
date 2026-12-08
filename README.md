@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ArtVault — Galería y Tienda de Pinturas Originales
 
-## Getting Started
+**ArtVault** es una aplicación web full-stack construida con **Next.js (App Router)**, **TypeScript** y **Tailwind CSS**, optimizada para despliegue serverless en **Vercel**, que combina **MongoDB Atlas (NoSQL)** y **Supabase (PostgreSQL + Storage)** en un mismo flujo de galería y gestión administrativa.
 
-First, run the development server:
+## Arquitectura e Integración de Bases de Datos
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **MongoDB Atlas (`src/services/mongoService.ts`)**:
+  - Conexión serverless con caché global de `MongoClient` en `globalThis.__artvaultMongoCache` para evitar conexiones duplicadas en Vercel y HMR.
+  - Colección `artworks`: catálogo flexible de pinturas originales (`title`, `artist`, `description`, `price`, `available`, `technique`, `dimensions`, `imageUrl`, `tags` y atributos variables por obra).
+  - Colección `artwork_notes`: notas creativas, consultas y reseñas vinculadas por `artworkId` (con limpieza en cascada al eliminar una obra).
+- **Supabase (`src/services/supabaseService.ts`)**:
+  - **PostgreSQL** (`supabase/schema.sql`): tablas relacionales `clients` y `orders` (llave foránea `client_id` con `ON DELETE CASCADE`).
+  - **Storage**: subida de imágenes de pinturas desde el servidor al bucket público `paintings` mediante `POST /api/upload`.
+- **Integración Cruzada (`src/services/crossSyncService.ts`)**:
+  - Al crear un pedido en `orders` (Supabase), la obra correspondiente en `artworks` (MongoDB Atlas) se marca automáticamente como `available: false`.
+  - Si un pedido se cancela (`status: "cancelled"`) o se elimina, se restaura `available: true` en MongoDB Atlas siempre que no existan otros pedidos activos para esa obra.
+  - Vista de **Detalle Integrado** (`/admin` y `GET /api/integrated-orders`) que cruza y filtra datos de ambas bases en tiempo real.
+- **Seguridad del Panel Administrativo (`src/lib/adminAuth.ts`)**:
+  - Sesión ligera basada en cookie `HttpOnly`, `SameSite=Lax` firmada con HMAC-SHA256 y comparación segura con `crypto.timingSafeEqual`.
+  - Todas las operaciones de escritura (`POST`, `PATCH`, `DELETE`) en `/api/upload`, `/api/artworks`, `/api/artwork-notes`, `/api/clients` y `/api/orders` requieren sesión administrativa (`401` si no está autenticado), manteniendo las consultas públicas de la galería accesibles.
+
+## Variables de Entorno
+
+Copia `.env.example` como `.env.local` y completa tus credenciales (nunca subas `.env.local` al repositorio; está ignorado en `.gitignore`):
+
+```env
+# MongoDB Atlas
+MONGODB_URI=
+MONGODB_DB=
+
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
+
+# Panel Administrativo (solo servidor, nunca usar NEXT_PUBLIC_)
+ADMIN_USER=
+ADMIN_PASS=
+ADMIN_SESSION_SECRET=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Configuración en Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+En **Project Settings → Environment Variables** de Vercel, agrega las mismas claves para `Production`, `Preview` y `Development`. Asegúrate de que `SUPABASE_SERVICE_ROLE_KEY`, `MONGODB_URI`, `ADMIN_USER`, `ADMIN_PASS` y `ADMIN_SESSION_SECRET` no tengan prefijo `NEXT_PUBLIC_`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Inicialización de Supabase
 
-## Learn More
+1. Abre el **SQL Editor** de tu proyecto en Supabase y ejecuta el script idempotente [`supabase/schema.sql`](./supabase/schema.sql).
+2. En **Storage**, crea un bucket llamado `paintings` (público para lectura de imágenes de obras).
 
-To learn more about Next.js, take a look at the following resources:
+## Ejecución y Validación Local
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Abre `http://localhost:3000` para la galería pública, `http://localhost:3000/admin` para el panel administrativo y `http://localhost:3000/api/health` para verificar el estado de conexión con MongoDB Atlas y Supabase.
 
-## Deploy on Vercel
+### Comandos de verificación
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx tsc --noEmit
+npm run lint
+npx next build --webpack
+```

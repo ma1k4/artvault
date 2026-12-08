@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { ArtworkVisual } from "@/components/ArtworkVisual";
+import { formatMXN } from "@/lib/currency";
 import type {
   Artwork,
   ArtworkNote,
@@ -569,7 +570,7 @@ export function AdminArtworksManager({
 
       {/* Filtros */}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+        <div className="relative w-full flex-1 sm:min-w-[220px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
           <input
             type="search"
@@ -617,7 +618,7 @@ export function AdminArtworksManager({
             Atlas.
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[600px] text-left text-xs">
             <thead>
               <tr className="border-b border-[#E5E0D8] text-[#78716C]">
                 <th className="pb-3 font-medium">Obra</th>
@@ -655,7 +656,7 @@ export function AdminArtworksManager({
                       </p>
                     </td>
                     <td className="py-3 pr-4 font-mono font-semibold text-[#171614]">
-                      ${artwork.price.toLocaleString("en-US")}
+                      {formatMXN(artwork.price)}
                     </td>
                     <td className="py-3 pr-4">
                       <span
@@ -777,13 +778,14 @@ export function AdminArtworksManager({
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-[#44403C]">
-                    Precio USD *
+                    Precio MXN *
                   </label>
                   <input
                     type="number"
                     min="1"
                     step="any"
                     required
+                    placeholder="ej. 15000.00"
                     value={form.price}
                     onChange={(e) =>
                       setForm((prev) => ({ ...prev, price: e.target.value }))
@@ -1139,7 +1141,7 @@ export function AdminArtworksManager({
               <p className="text-xs font-semibold text-[#171614]">
                 {editingNote ? "Editar nota seleccionada" : "Agregar nueva nota"}
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
                   required
@@ -1166,7 +1168,7 @@ export function AdminArtworksManager({
                 placeholder="Contenido de la nota, consulta o reseña *"
                 className="w-full rounded-lg border border-[#DED8CD] px-3 py-1.5 text-xs"
               />
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   type="text"
                   value={noteMetadataKey}

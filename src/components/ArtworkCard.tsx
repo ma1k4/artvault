@@ -2,6 +2,7 @@
 
 import { Eye, Plus, Check } from "lucide-react";
 import { ArtworkVisual } from "@/components/ArtworkVisual";
+import { formatMXN } from "@/lib/currency";
 import type { Artwork } from "@/types/artwork";
 
 interface ArtworkCardProps {
@@ -9,6 +10,7 @@ interface ArtworkCardProps {
   inBag: boolean;
   onSelect: (artwork: Artwork) => void;
   onToggleBag: (artwork: Artwork) => void;
+  onOpenLightbox?: (artwork: Artwork) => void;
 }
 
 export function ArtworkCard({
@@ -16,6 +18,7 @@ export function ArtworkCard({
   inBag,
   onSelect,
   onToggleBag,
+  onOpenLightbox,
 }: ArtworkCardProps) {
   const canReserve = artwork.available;
 
@@ -23,8 +26,11 @@ export function ArtworkCard({
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E5E0D8] bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-[#CBBFA8] hover:shadow-lg">
       <button
         type="button"
-        onClick={() => onSelect(artwork)}
-        className="relative block text-left focus:outline-none"
+        onClick={() =>
+          onOpenLightbox ? onOpenLightbox(artwork) : onSelect(artwork)
+        }
+        className="relative block cursor-zoom-in text-left focus:outline-none"
+        aria-label={`Ampliar imagen de ${artwork.title}`}
       >
         <ArtworkVisual artwork={artwork} className="aspect-[4/3] w-full" />
         <span
@@ -34,7 +40,7 @@ export function ArtworkCard({
               : "bg-amber-50 text-amber-800 border-amber-200"
           }`}
         >
-          {canReserve ? "Disponible" : "No disponible"}
+          {canReserve ? "Disponible" : "Apartada / Vendida"}
         </span>
       </button>
 
@@ -79,7 +85,7 @@ export function ArtworkCard({
               Valor obra original
             </span>
             <span className="font-mono text-base font-semibold text-[#171614]">
-              ${artwork.price.toLocaleString("en-US")} USD
+              {formatMXN(artwork.price)}
             </span>
           </div>
 
@@ -114,7 +120,7 @@ export function ArtworkCard({
               ) : (
                 <>
                   <Plus className="h-3.5 w-3.5" />
-                  <span>{canReserve ? "Reservar" : "Reservada"}</span>
+                  <span>{canReserve ? "Reservar" : "Apartada"}</span>
                 </>
               )}
             </button>

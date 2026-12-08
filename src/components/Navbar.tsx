@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ShieldCheck, ShoppingBag, Sparkles } from "lucide-react";
+import { ShoppingBag, Sparkles } from "lucide-react";
 
 interface NavbarProps {
   bagCount?: number;
@@ -10,8 +9,6 @@ interface NavbarProps {
 }
 
 export function Navbar({ bagCount = 0, onOpenBag }: NavbarProps) {
-  const pathname = usePathname();
-  const isAdmin = pathname?.startsWith("/admin");
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5E0D8] bg-[#FAF8F5]/90 backdrop-blur-md">
@@ -33,24 +30,9 @@ export function Navbar({ bagCount = 0, onOpenBag }: NavbarProps) {
         <nav className="flex items-center gap-2 sm:gap-4">
           <Link
             href="/"
-            className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-              !isAdmin
-                ? "bg-[#171614] text-[#FAF8F5]"
-                : "text-[#57534E] hover:bg-[#EFECE6] hover:text-[#171614]"
-            }`}
+            className="rounded-full bg-[#171614] px-3.5 py-1.5 text-sm font-medium text-[#FAF8F5] transition-colors hover:bg-[#8C5828]"
           >
             Galería
-          </Link>
-          <Link
-            href="/admin"
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-              isAdmin
-                ? "bg-[#171614] text-[#FAF8F5]"
-                : "text-[#57534E] hover:bg-[#EFECE6] hover:text-[#171614]"
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span>Panel Admin</span>
           </Link>
 
           {onOpenBag && (

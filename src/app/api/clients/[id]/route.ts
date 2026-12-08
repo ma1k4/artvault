@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import { isValidUuid, validateUpdateClient } from "@/lib/validation";
 import {
   deleteClientRecord,
@@ -66,6 +67,9 @@ export async function PATCH(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   const { id } = await context.params;
 
   if (!isValidUuid(id)) {
@@ -125,6 +129,9 @@ export async function DELETE(
   _request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   const { id } = await context.params;
 
   if (!isValidUuid(id)) {

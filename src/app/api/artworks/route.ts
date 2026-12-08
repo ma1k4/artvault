@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import { CURATED_ARTWORKS } from "@/lib/catalog";
 import { validateCreateArtwork } from "@/lib/validation";
 import {
@@ -102,6 +103,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   if (!isMongoConfigured()) {
     return NextResponse.json(
       {

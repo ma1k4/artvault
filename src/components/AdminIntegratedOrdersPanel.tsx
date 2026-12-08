@@ -10,7 +10,10 @@ import {
   RefreshCw,
   Search,
 } from "lucide-react";
+import { ArtworkLightbox } from "@/components/ArtworkLightbox";
 import { ArtworkVisual } from "@/components/ArtworkVisual";
+import { formatMXN } from "@/lib/currency";
+import type { Artwork } from "@/types/artwork";
 import type { IntegratedOrderItem, OrderStatus } from "@/types/commerce";
 
 interface AdminIntegratedOrdersPanelProps {
@@ -50,6 +53,7 @@ export function AdminIntegratedOrdersPanel({
   const [queryText, setQueryText] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | OrderStatus>("all");
   const [techniqueFilter, setTechniqueFilter] = useState<string>("all");
+  const [lightboxArtwork, setLightboxArtwork] = useState<Artwork | null>(null);
 
   const fetchIntegratedData = useCallback(async () => {
     const params = new URLSearchParams();
@@ -154,7 +158,7 @@ export function AdminIntegratedOrdersPanel({
 
       {/* Filtros cruzados */}
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[240px]">
+        <div className="relative w-full flex-1 sm:min-w-[240px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#78716C]" />
           <input
             id="integrated-search"
@@ -264,7 +268,7 @@ export function AdminIntegratedOrdersPanel({
                     <div>
                       <dt className="text-[#78716C]">Monto del pedido</dt>
                       <dd className="font-mono font-semibold text-[#171614]">
-                        ${Number(order.total_amount).toLocaleString("en-US")} USD
+                        {formatMXN(Number(order.total_amount))}
                       </dd>
                     </div>
                     <div>
@@ -311,12 +315,17 @@ export function AdminIntegratedOrdersPanel({
 
                   {artwork ? (
                     <div className="mt-3 flex flex-col gap-4 sm:flex-row">
-                      <div className="h-28 w-36 shrink-0 overflow-hidden rounded-lg border border-[#E5E0D8]">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxArtwork(artwork)}
+                        className="group h-28 w-36 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-[#E5E0D8] text-left focus:outline-none"
+                        aria-label={`Ampliar imagen de ${artwork.title}`}
+                      >
                         <ArtworkVisual
                           artwork={artwork}
                           className="h-full w-full p-1!"
                         />
-                      </div>
+                      </button>
 
                       <div className="min-w-0 flex-1">
                         <h4 className="font-display text-2xl font-semibold text-[#171614]">
@@ -386,6 +395,12 @@ export function AdminIntegratedOrdersPanel({
           ))
         )}
       </div>
+
+      <ArtworkLightbox
+        key={lightboxArtwork?.id ?? "integrated-lightbox-closed"}
+        artwork={lightboxArtwork}
+        onClose={() => setLightboxArtwork(null)}
+      />
     </section>
   );
 }

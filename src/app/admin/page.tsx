@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, Layers, Palette } from "lucide-react";
-import { AdminHealthPanel } from "@/components/AdminHealthPanel";
-import { AdminWorkspace } from "@/components/AdminWorkspace";
+import { AdminAuthGate } from "@/components/AdminAuthGate";
 import { Navbar } from "@/components/Navbar";
 
 export default function AdminPage() {
@@ -29,11 +28,8 @@ export default function AdminPage() {
           </div>
         </div>
 
-        {/* Estado de conexión con MongoDB Atlas y Supabase */}
-        <AdminHealthPanel />
-
-        {/* Gestores sincronizados: MongoDB Atlas, Supabase PostgreSQL y Detalle Integrado */}
-        <AdminWorkspace />
+        {/* Acceso protegido por sesión y gestores sincronizados */}
+        <AdminAuthGate />
 
         {/* Resumen de Arquitectura en Capas */}
         <section className="grid gap-6 md:grid-cols-2">

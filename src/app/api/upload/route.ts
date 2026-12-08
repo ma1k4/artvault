@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdminSession } from "@/lib/adminAuth";
 import {
   isSupabaseConfigured,
   uploadPaintingToStorage,
@@ -14,6 +15,9 @@ const ALLOWED_MIME_TYPES = new Set([
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 export async function POST(request: NextRequest) {
+  const authError = await requireAdminSession();
+  if (authError) return authError;
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       {
