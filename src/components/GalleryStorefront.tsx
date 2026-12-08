@@ -150,6 +150,13 @@ export function GalleryStorefront({
       if (!artwork.available) {
         return prev;
       }
+      if (prev.length >= 3) {
+        setCheckoutError(
+          "Puedes seleccionar un máximo de 3 obras por pedido."
+        );
+        setBagOpen(true);
+        return prev;
+      }
       return [...prev, artwork.id];
     });
   };
@@ -163,73 +170,26 @@ export function GalleryStorefront({
     setReservationSent(null);
 
     try {
-      // 1. Buscar cliente existente por correo o crear uno nuevo en Supabase
-      let clientId = "";
-      const normalizedEmail = buyerEmail.trim().toLowerCase();
-
-      const createClientRes = await fetch("/api/clients", {
+      const orderRes = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          full_name: buyerName,
-          email: normalizedEmail,
-          phone: buyerPhone,
-          shipping_address: buyerAddress,
+          client: {
+            full_name: buyerName,
+            email: buyerEmail.trim().toLowerCase(),
+            phone: buyerPhone,
+            shipping_address: buyerAddress,
+          },
+          items: bagItems.map((item) => ({ artwork_mongo_id: item.id })),
+          notes: buyerNotes.trim(),
         }),
       });
-      const createClientData = await createClientRes.json();
 
-      if (createClientRes.ok && createClientData?.client?.id) {
-        clientId = createClientData.client.id;
-      } else if (createClientRes.status === 400) {
-        const lookupRes = await fetch(
-          `/api/clients?q=${encodeURIComponent(normalizedEmail)}`,
-          { cache: "no-store" }
-        );
-        const lookupData = await lookupRes.json();
-        const existing = (lookupData?.clients ?? []).find(
-          (c: { email?: string; id?: string }) =>
-            c.email?.toLowerCase() === normalizedEmail
-        );
-        if (existing?.id) {
-          clientId = existing.id;
-        } else {
-          throw new Error(
-            createClientData?.error || "No se pudo registrar el cliente."
-          );
-        }
-      } else {
+      const orderData = await orderRes.json();
+      if (!orderRes.ok) {
         throw new Error(
-          createClientData?.error ||
-            "No se pudo conectar con Supabase para registrar el cliente."
+          orderData?.error || "No se pudo completar tu pedido."
         );
-      }
-
-      // 2. Crear pedido(s) en Supabase y sincronizar available: false en MongoDB Atlas
-      const warnings: string[] = [];
-      for (const item of bagItems) {
-        const orderRes = await fetch("/api/orders", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            client_id: clientId,
-            artwork_mongo_id: item.id,
-            artwork_title_snapshot: item.title,
-            total_amount: item.price,
-            status: "pending",
-            notes: buyerNotes.trim(),
-          }),
-        });
-        const orderData = await orderRes.json();
-        if (!orderRes.ok) {
-          throw new Error(
-            orderData?.error ||
-              `No se pudo crear el pedido para "${item.title}".`
-          );
-        }
-        if (orderData?.syncWarning) {
-          warnings.push(orderData.syncWarning);
-        }
       }
 
       setBagIds([]);
@@ -237,9 +197,9 @@ export function GalleryStorefront({
       await syncCatalogFromApi();
 
       setReservationSent(
-        warnings.length > 0
-          ? `Pedido registrado en Supabase con aviso: ${warnings.join(" ")}`
-          : "Pedido registrado en Supabase y obra(s) marcadas como no disponibles en MongoDB Atlas."
+        orderData?.syncWarning
+          ? `Pedido registrado en Supabase con aviso: ${orderData.syncWarning}`
+          : "Pedido confirmado en Supabase y obra(s) apartadas en MongoDB Atlas."
       );
     } catch (err) {
       setCheckoutError(

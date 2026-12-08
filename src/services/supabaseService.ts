@@ -761,3 +761,49 @@ export async function hasOtherActiveOrdersForArtwork(
 
   return (data ?? []).length > 0;
 }
+
+export async function findOrCreateClientByEmail(
+  input: ClientInput
+): Promise<Client> {
+  const adminClient = getSupabaseAdminClient();
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  const { data: existing, error: lookupError } = await adminClient
+    .from("clients")
+    .select(CLIENT_BASE_SELECT)
+    .eq("email", normalizedEmail)
+    .maybeSingle();
+
+  if (lookupError) {
+    throw mapPostgrestError(lookupError, "No se pudo verificar el cliente.");
+  }
+
+  if (existing) {
+    return existing as Client;
+  }
+
+  return createClientRecord({
+    ...input,
+    email: normalizedEmail,
+  });
+}
+
+export async function countActiveOrdersForClient(
+  clientId: string
+): Promise<number> {
+  const adminClient = getSupabaseAdminClient();
+  const { count, error } = await adminClient
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("client_id", clientId)
+    .in("status", ["pending", "paid"]);
+
+  if (error) {
+    throw mapPostgrestError(
+      error,
+      "No se pudo verificar el límite de pedidos activos del cliente."
+    );
+  }
+
+  return count ?? 0;
+}
